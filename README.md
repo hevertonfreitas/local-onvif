@@ -26,7 +26,7 @@ No GitHub, execute **Actions → Instaladores → Run workflow** para gerar os a
 ### Publicar uma versão no GitHub
 
 1. Consulte as tags e as releases existentes para escolher a próxima versão. Atualize `package.json` e `package-lock.json` com `npm version X.Y.Z --no-git-tag-version` e faça o commit.
-2. Mescle na `main` e crie uma tag anotada `vX.Y.Z` no commit da `main`. Use `git tag -a vX.Y.Z -F caminho-das-notas.md` para usar as notas em Markdown como mensagem da tag. Com uma tag leve, o GitHub gera as notas automaticamente.
+2. Mescle na `main` e crie uma tag anotada `vX.Y.Z` no commit da `main`. Use `git tag -a vX.Y.Z --cleanup=verbatim -F caminho-das-notas.md` para preservar a formatação das notas em Markdown. Com uma tag leve, o GitHub gera as notas automaticamente.
 3. Envie a `main` e a tag com `git push --atomic origin main vX.Y.Z`. O workflow publica a release após os quatro builds e o envio dos cinco instaladores. Acompanhe em **Actions → Instaladores** e confira os arquivos em **Releases**.
 
 ### Gerar localmente
