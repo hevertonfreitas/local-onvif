@@ -8,6 +8,8 @@ const state = {
   connections: new Map(),
   profile: null,
   video: { status: 'idle' },
+  pipOpen: false,
+  pipPending: false,
   presets: [],
   presetState: 'idle',
 };
@@ -131,6 +133,9 @@ function renderVideo() {
   byId('capture-label').textContent = state.capturing ? 'Preparando captura…' : 'Salvar captura';
   byId('copy-uri').disabled = !state.profile;
   byId('fullscreen').disabled = !live;
+  byId('pip').disabled = state.pipPending || (!live && !state.pipOpen);
+  byId('pip').setAttribute('aria-pressed', String(state.pipOpen));
+  byId('pip').title = state.pipOpen ? 'Fechar Picture-in-Picture' : 'Abrir Picture-in-Picture';
   byId('play-label').textContent = playing ? 'Parar vídeo' : 'Iniciar vídeo';
   byId('play-icon').textContent = playing ? '■' : '▶';
 
@@ -500,6 +505,22 @@ byId('copy-uri').addEventListener('click', async () => {
   } catch (error) { showNotice(error.message, 'error'); }
 });
 byId('fullscreen').addEventListener('click', () => void viewport.requestFullscreen().catch(error => showNotice(error.message, 'error')));
+byId('pip').addEventListener('click', async () => {
+  state.pipPending = true;
+  renderVideo();
+  try {
+    state.pipOpen = await api.setPipOpen({ open: !state.pipOpen });
+  } catch (error) {
+    showNotice(error.message, 'error');
+  } finally {
+    state.pipPending = false;
+    renderVideo();
+  }
+});
+api.onPipClosed(() => {
+  state.pipOpen = false;
+  renderVideo();
+});
 
 for (const button of document.querySelectorAll('[data-vector]')) {
   button.addEventListener('pointerdown', event => {

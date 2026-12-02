@@ -68,7 +68,10 @@
             <button id="toggle-video" class="button secondary" disabled><span id="play-icon" aria-hidden="true">▶</span> <span id="play-label">Iniciar vídeo</span></button>
             <button id="capture" class="button quiet" disabled><span class="camera-icon" aria-hidden="true"></span><span id="capture-label">Salvar captura</span></button>
             <button id="copy-uri" class="button quiet" disabled>Copiar RTSP</button>
-            <button id="fullscreen" class="button quiet fullscreen" title="Tela cheia" aria-label="Tela cheia" disabled>⛶</button>
+            <div class="monitor-view-controls">
+              <button id="pip" type="button" class="button quiet pip-button" title="Abrir Picture-in-Picture" aria-label="Picture-in-Picture" aria-pressed="false" disabled>PiP</button>
+              <button id="fullscreen" class="button quiet fullscreen" title="Tela cheia" aria-label="Tela cheia" disabled>⛶</button>
+            </div>
           </div>
         </section>
 

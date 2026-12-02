@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>ONVIF Local · PiP</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="pip.js" defer></script>
+</head>
+<body class="pip-player">
+  <img id="pip-frame" alt="Vídeo ao vivo da câmera" draggable="false" hidden>
+  <p id="pip-status" role="status">Aguardando vídeo…</p>
+  <div class="pip-drag-area" aria-hidden="true"></div>
+  <button id="pip-close" type="button" class="pip-close" aria-label="Fechar PiP" title="Fechar PiP">×</button>
+</body>
+</html>

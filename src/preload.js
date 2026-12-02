@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('onvif', {
   startVideo: call('video:start'),
   pollVideo: call('video:poll'),
   stopVideo: call('video:stop'),
+  setPipOpen: call('pip:set-open'),
+  onPipClosed: callback => { ipcRenderer.on('pip:closed', () => callback()); },
   copyUri: call('media:copy-uri'),
   capture: call('media:capture'),
   move: call('ptz:move'),

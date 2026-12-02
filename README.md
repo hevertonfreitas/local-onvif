@@ -45,7 +45,8 @@ Para instalar no macOS, abra o `.dmg` e arraste o aplicativo para **Aplicativos*
 
 1. Use **Buscar na rede** para localizar câmeras por WS-Discovery ou **Adicionar câmera** para preencher o endereço manualmente. É possível informar o IP, `IP:porta` ou a URL completa do serviço ONVIF.
 2. Informe a conta ONVIF criada na própria câmera e selecione **Salvar e conectar**. O cadastro fica no computador. Por padrão, a senha só fica em memória até encerrar o aplicativo. A opção **Salvar senha no cofre do sistema** usa o armazenamento criptografado do Electron.
-3. Selecione o perfil de vídeo. Use o painel PTZ para mover a câmera e acessar as posições cadastradas nela. **Salvar captura** usa a imagem ONVIF quando disponível e usa um quadro RTSP quando a câmera não oferece captura direta.
+3. Selecione o perfil de vídeo. Com o vídeo ao vivo, **PiP** abre uma janela flutuante que acompanha o perfil selecionado e continua exibindo o vídeo quando a janela principal é minimizada. Arraste pelo vídeo para mover a janela. Passe o ponteiro sobre ela ou use **Tab** para revelar o botão **×**. No macOS, o PiP também aparece nos espaços de tela cheia de outros aplicativos. No Linux, manter a janela acima das outras depende do ambiente gráfico.
+4. Use o painel PTZ para mover a câmera e acessar as posições cadastradas nela. **Salvar captura** usa a imagem ONVIF quando disponível e usa um quadro RTSP quando a câmera não oferece captura direta.
 
 ## Câmera de teste
 
