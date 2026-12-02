@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     tags:
-      - 'v*'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
 
 permissions:
   contents: read
@@ -33,6 +33,13 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Conferir a versão da tag
+        if: github.event_name == 'push'
+        run: >-
+          node -e "const { version } = require('./package.json');
+          const lock = require('./package-lock.json');
+          if ('v' + version !== process.env.GITHUB_REF_NAME || lock.version !== version || lock.packages[''].version !== version)
+          throw new Error('A tag e os manifests npm devem indicar a mesma versão.');"
       - run: npm ci --omit=optional
       - run: npm run check
 
@@ -62,8 +69,69 @@ jobs:
         with:
           name: onvif-local-${{ matrix.artifact }}
           if-no-files-found: error
+          overwrite: true
           path: |
             dist/*.dmg
             dist/*.exe
             dist/*.deb
             dist/*.AppImage
+
+  release:
+    name: Publicar release
+    if: github.event_name == 'push'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ github.ref }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Conferir a origem da tag
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo 'A tag deve apontar para um commit da main.' >&2
+            exit 1
+          fi
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: onvif-local-*
+          path: installers
+      - name: Anexar instaladores e publicar release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          installers=(
+            installers/onvif-local-windows-x64/*.exe
+            installers/onvif-local-macos-arm64/*.dmg
+            installers/onvif-local-macos-x64/*.dmg
+            installers/onvif-local-linux-x64/*.deb
+            installers/onvif-local-linux-x64/*.AppImage
+          )
+          for installer in "${installers[@]}"; do
+            if [[ ! -s "$installer" ]]; then
+              echo "Instalador ausente ou vazio: $installer" >&2
+              exit 1
+            fi
+          done
+
+          if draft=$(gh release view "$tag" --json isDraft --jq '.isDraft'); then
+            if [[ "$draft" == false ]]; then
+              gh release view "$tag" --json url --jq '.url'
+              exit 0
+            fi
+          else
+            notes=(--generate-notes)
+            if [[ "$(git cat-file -t "refs/tags/$tag")" == tag ]]; then
+              notes=(--notes-from-tag)
+            fi
+            gh release create "$tag" --draft --verify-tag --title "ONVIF Local $tag" "${notes[@]}"
+          fi
+
+          gh release upload "$tag" "${installers[@]}" --clobber
+          gh release edit "$tag" --draft=false
