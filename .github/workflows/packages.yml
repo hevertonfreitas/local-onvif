@@ -1,7 +1,12 @@
 name: Instaladores
+run-name: Instaladores · ${{ inputs.release_tag || github.ref_name }}
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Tag existente para publicar (vX.Y.Z). Deixe vazio para só gerar artefatos.
+        type: string
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
@@ -10,8 +15,57 @@ permissions:
   contents: read
 
 jobs:
+  prepare:
+    name: Selecionar código para o build
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'push' || inputs.release_tag != ''
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Conferir a tag e a versão
+        id: version
+        if: github.event_name == 'push' || inputs.release_tag != ''
+        shell: bash
+        env:
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+              echo 'Para publicar uma tag existente, execute o workflow na main.' >&2
+              exit 1
+            fi
+            tag="$REQUESTED_TAG"
+          fi
+
+          if [[ ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo 'Use uma tag no formato vX.Y.Z.' >&2
+            exit 1
+          fi
+          commit=$(git rev-parse --verify "refs/tags/$tag^{commit}")
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo 'A tag deve apontar para um commit da main.' >&2
+            exit 1
+          fi
+
+          git switch --detach "$commit"
+          if ! jq -es --arg version "${tag#v}" \
+            '.[0].version == $version and .[1].version == $version and .[1].packages[""].version == $version' \
+            package.json package-lock.json >/dev/null; then
+            echo 'A tag e os manifests npm devem indicar a mesma versão.' >&2
+            exit 1
+          fi
+          printf 'tag=%s\ncommit=%s\n' "$tag" "$commit" >> "$GITHUB_OUTPUT"
+
   package:
     name: ${{ matrix.artifact }}
+    needs: prepare
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -19,7 +73,7 @@ jobs:
         include:
           - runner: windows-2025
             artifact: windows-x64
-          - runner: macos-15
+          - runner: [self-hosted, macOS, ARM64]
             artifact: macos-arm64
           - runner: macos-15-intel
             artifact: macos-x64
@@ -28,18 +82,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ needs.prepare.outputs.commit || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
-      - name: Conferir a versão da tag
-        if: github.event_name == 'push'
-        run: >-
-          node -e "const { version } = require('./package.json');
-          const lock = require('./package-lock.json');
-          if ('v' + version !== process.env.GITHUB_REF_NAME || lock.version !== version || lock.packages[''].version !== version)
-          throw new Error('A tag e os manifests npm devem indicar a mesma versão.');"
       - run: npm ci --omit=optional
       - run: npm run check
 
@@ -78,24 +126,19 @@ jobs:
 
   release:
     name: Publicar release
-    if: github.event_name == 'push'
-    needs: package
+    if: needs.prepare.outputs.tag != ''
+    needs: [prepare, package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     concurrency:
-      group: release-${{ github.ref }}
+      group: release-refs/tags/${{ needs.prepare.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Conferir a origem da tag
-        run: |
-          if ! git merge-base --is-ancestor HEAD origin/main; then
-            echo 'A tag deve apontar para um commit da main.' >&2
-            exit 1
-          fi
       - uses: actions/download-artifact@v8
         with:
           pattern: onvif-local-*
@@ -104,8 +147,13 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
         run: |
-          tag="$GITHUB_REF_NAME"
+          tag="$RELEASE_TAG"
+          if [[ "$(git rev-parse --verify "refs/tags/$tag^{commit}")" != "$(git rev-parse HEAD)" ]]; then
+            echo 'A tag mudou após a validação. Inicie uma nova execução.' >&2
+            exit 1
+          fi
           installers=(
             installers/onvif-local-windows-x64/*.exe
             installers/onvif-local-macos-arm64/*.dmg

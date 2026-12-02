@@ -23,11 +23,15 @@ O npm instala o FFmpeg opcionalmente. Se o binário não estiver disponível par
 
 No GitHub, execute **Actions → Instaladores → Run workflow** para gerar os artefatos de uma branch. Os arquivos ficam na página da execução.
 
+O build de Apple Silicon usa um runner self-hosted com as etiquetas `self-hosted`, `macOS` e `ARM64`. O runner precisa estar online, com as ferramentas de linha de comando do Xcode instaladas.
+
 ### Publicar uma versão no GitHub
 
 1. Consulte as tags e as releases existentes para escolher a próxima versão. Atualize `package.json` e `package-lock.json` com `npm version X.Y.Z --no-git-tag-version` e faça o commit.
 2. Mescle na `main` e crie uma tag anotada `vX.Y.Z` no commit da `main`. Use `git tag -a vX.Y.Z --cleanup=verbatim -F caminho-das-notas.md` para preservar a formatação das notas em Markdown. Com uma tag leve, o GitHub gera as notas automaticamente.
 3. Envie a `main` e a tag com `git push --atomic origin main vX.Y.Z`. O workflow publica a release após os quatro builds e o envio dos cinco instaladores. Acompanhe em **Actions → Instaladores** e confira os arquivos em **Releases**.
+
+Para executar o workflow atualizado para uma tag já enviada, selecione **Actions → Instaladores → Run workflow**, escolha a `main` e preencha **release_tag** com a tag existente. Os builds usam o código dessa tag.
 
 ### Gerar localmente
 
